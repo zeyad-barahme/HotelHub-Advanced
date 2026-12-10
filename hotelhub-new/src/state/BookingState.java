@@ -21,4 +21,27 @@ public interface BookingState {
     boolean requiresRefund();
 
     boolean blocksDates();
+
+    default exception.UndoNotAllowedException undoError() {
+        return new exception.UndoNotAllowedException(
+            "Undo is not allowed in state " + getStatus()
+        );
+    }
+
+    default void verifyUndoCreation() {
+        throw undoError();
+    }
+
+    default BookingState undoCheckIn() {
+        throw undoError();
+    }
+
+    default BookingState undoCheckOut() {
+        throw undoError();
+    }
+
+    default BookingState undoCancel(BookingState previous) {
+        throw undoError();
+    }
+
 }

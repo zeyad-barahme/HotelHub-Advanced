@@ -14,4 +14,10 @@ public final class CheckedInState
     public BookingState checkOut() {
         return new CheckedOutState();
     }
+
+    @Override
+    public BookingState undoCheckIn() {
+        return new ConfirmedState();
+    }
+
 }

@@ -183,4 +183,44 @@ public final class Booking {
             + " | Total: "
             + (total == null ? "Not calculated" : total);
     }
+
+    public void undoCheckIn() {
+
+        BookingState previous = state.undoCheckIn();
+
+        room.undoOccupy();
+
+        state = previous;
+    }
+
+    public void undoCheckOut() {
+
+        BookingState previous = state.undoCheckOut();
+
+        room.undoMarkDirty();
+
+        state = previous;
+    }
+
+    public void validateUndoCancellation(
+            BookingState previous) {
+
+        if (refund.getAmount().signum() > 0) {
+            throw new exception.UndoNotAllowedException(
+                "Cannot undo cancellation: refund has already been paid"
+            );
+        }
+
+        state.undoCancel(previous);
+    }
+
+    public void undoCancellation(BookingState previous) {
+
+        validateUndoCancellation(previous);
+
+        state = state.undoCancel(previous);
+
+        refund = new Money("0.00");
+    }
+
 }

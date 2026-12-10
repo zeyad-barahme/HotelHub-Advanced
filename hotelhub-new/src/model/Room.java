@@ -60,4 +60,15 @@ public abstract class Room {
     public String toString() {
         return number + " - " + getType() + " - " + status;
     }
+
+    public void undoOccupy() {
+        requireStatus(RoomStatus.OCCUPIED);
+        status = RoomStatus.AVAILABLE;
+    }
+
+    public void undoMarkDirty() {
+        requireStatus(RoomStatus.DIRTY);
+        status = RoomStatus.OCCUPIED;
+    }
+
 }

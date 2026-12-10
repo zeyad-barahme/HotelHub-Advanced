@@ -216,4 +216,81 @@ public final class BookingService {
             )
         );
     }
+
+    public void undoCreateBooking(int id) {
+
+        Booking booking = findBooking(id);
+
+        booking.getState().verifyUndoCreation();
+
+        bookings.delete(id);
+    }
+
+    public void restoreCreatedBooking(Booking booking) {
+
+        booking.getState().verifyUndoCreation();
+
+        if (bookings.findById(booking.getId()) != null) {
+            throw new InvalidBookingException(
+                "Booking ID already exists"
+            );
+        }
+
+        validateAvailability(booking);
+
+        bookings.save(booking);
+
+        publish(booking, null, false);
+    }
+
+    public void undoCheckIn(int id) {
+
+        Booking booking = findBooking(id);
+
+        BookingStatus previous = booking.getStatus();
+
+        booking.undoCheckIn();
+
+        publish(booking, previous, false);
+    }
+
+    public void undoCheckOut(
+            int id, HousekeepingService housekeeping) {
+
+        Booking booking = findBooking(id);
+
+        HousekeepingTask task =
+            housekeeping.findTask(id);
+
+        if (task == null || task.isCompleted()) {
+            throw new UndoNotAllowedException(
+                "Cannot undo checkout after cleaning"
+            );
+        }
+
+        BookingStatus previous = booking.getStatus();
+
+        booking.undoCheckOut();
+
+        housekeeping.removeTask(id);
+
+        publish(booking, previous, false);
+    }
+
+    public void undoCancellation(
+            int id, state.BookingState previousState) {
+
+        Booking booking = findBooking(id);
+
+        booking.validateUndoCancellation(previousState);
+
+        validateAvailability(booking);
+
+        BookingStatus previous = booking.getStatus();
+
+        booking.undoCancellation(previousState);
+
+        publish(booking, previous, false);
+    }
+
 }

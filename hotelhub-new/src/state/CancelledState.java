@@ -14,4 +14,11 @@ public final class CancelledState
     public boolean blocksDates() {
         return false;
     }
+
+    @Override
+    public BookingState undoCancel(BookingState previous) {
+        previous.cancel();
+        return previous;
+    }
+
 }

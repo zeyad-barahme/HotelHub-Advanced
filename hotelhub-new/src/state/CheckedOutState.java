@@ -9,4 +9,10 @@ public final class CheckedOutState
     public BookingStatus getStatus() {
         return BookingStatus.CHECKED_OUT;
     }
+
+    @Override
+    public BookingState undoCheckOut() {
+        return new CheckedInState();
+    }
+
 }
