@@ -48,9 +48,7 @@ public final class ConsoleMenu {
 
                 case "3" -> managerMenu();
 
-                case "4" -> System.out.println(
-                    "Acceptance scenarios will be added next."
-                );
+                case "4" -> new AcceptanceScenarios().runAll();
 
                 case "0" -> {
                     System.out.println("Goodbye!");
