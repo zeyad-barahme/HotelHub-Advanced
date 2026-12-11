@@ -40,14 +40,145 @@ The legacy system was successfully compiled and executed using Java 17.
 The execution demonstrated several issues, including:
 
 - Floating-point precision errors.
-- Incorrect rejection of additional room bookings.
+- Room availability is checked without reservation dates.
 - Direct coupling between booking operations and notifications.
 - Membership information stored inside guest names.
 
 ## 5. Before and After Code Examples
 
-Three legacy code examples and their redesigned implementations will be documented after completing Part C.
+### Example 1 - Open/Closed Principle
+
+**Before: HotelManager.java**
+
+```java
+double total = room.getPrice() * nights;
+switch (roomType) {
+    case "SINGLE":
+        break;
+    case "DOUBLE":
+        total = total + 10 * nights;
+        break;
+    case "SUITE":
+        total = total + 30 * nights;
+        total = total + 25;
+        break;
+}
+```
+
+The legacy system calculates room charges using a switch statement.
+Adding a new room type requires modifying the existing method.
+
+**After: DoubleRoom.java**
+
+```java
+@Override
+public BigDecimal calculateCharge(long nights) {
+    return RATE.add(BREAKFAST)
+        .multiply(BigDecimal.valueOf(nights));
+}
+```
+
+**After: BasePriceCalculator.java**
+
+```java
+@Override
+public BigDecimal calculate(Booking booking) {
+    return booking.getRoom()
+        .calculateCharge(booking.getNights());
+}
+```
+
+Each room type calculates its own charges through polymorphism.
+New room types can be introduced without modifying the base
+price calculator.
+
+### Example 2 - Dependency Inversion Principle
+
+**Before: HotelManager.java**
+
+```java
+private MySqlDatabase db = new MySqlDatabase();
+private EmailSender email = new EmailSender();
+```
+
+HotelManager directly creates concrete infrastructure objects.
+This creates tight coupling and makes testing difficult.
+
+**After: BookingService.java (constructor excerpt)**
+
+```java
+public BookingService(
+        BookingRepository bookings,
+        RoomRepository rooms,
+        PricingService pricing,
+        PaymentService payments,
+        EventPublisher events,
+        Map<Membership, RefundPolicy> refundPolicies,
+        Clock clock) {
+
+    this.bookings = Objects.requireNonNull(bookings);
+    this.rooms = Objects.requireNonNull(rooms);
+    this.pricing = Objects.requireNonNull(pricing);
+    this.payments = Objects.requireNonNull(payments);
+    this.events = Objects.requireNonNull(events);
+    this.refundPolicies = Map.copyOf(refundPolicies);
+    this.clock = Objects.requireNonNull(clock);
+}
+```
+
+Dependencies are supplied through constructor injection.
+Repository interfaces separate the booking logic from the
+storage implementation. Concrete infrastructure objects
+are assembled in Main, the composition root.
+
+### Example 3 - Booking Date Validation
+
+**Before: HotelManager.java**
+
+```java
+private boolean isBooked(int roomNumber) {
+    for (String row : bookings.values()) {
+        if (Integer.parseInt(
+                row.split(",")[2]) == roomNumber)
+            return true;
+    }
+    return false;
+}
+```
+
+The legacy method checks only the room number.
+It cannot distinguish overlapping reservations
+from reservations on different dates.
+
+**After: DateRange.java**
+
+```java
+public boolean overlaps(DateRange other) {
+    return checkIn.isBefore(other.checkOut)
+        && other.checkIn.isBefore(checkOut);
+}
+```
+
+**After: BookingService.java (excerpt)**
+
+```java
+if (sameRoom
+        && existing.blocksDates()
+        && existing.getDates().overlaps(
+            booking.getDates())) {
+
+    throw new RoomNotAvailableException(
+        "Room " + room.getNumber()
+        + " is not available for these dates"
+    );
+}
+```
+
+The redesigned system rejects overlapping reservations
+while allowing a new reservation to start on the previous
+reservation's check-out date. Acceptance scenarios L1
+and L2 both passed.
 
 ## 6. Conclusion
 
-The legacy system suffers from tight coupling, poor encapsulation, multiple responsibilities, and limited extensibility. The redesigned HotelHub system will address these problems using SOLID principles, design patterns, dependency injection, and a structured object-oriented domain model.
+The legacy system suffers from tight coupling, poor encapsulation, multiple responsibilities, and limited extensibility. The redesigned HotelHub system addresses these problems using SOLID principles, design patterns, dependency injection, and a structured object-oriented domain model.
